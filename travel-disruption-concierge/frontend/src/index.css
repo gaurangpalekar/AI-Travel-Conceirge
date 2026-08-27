@@ -1,0 +1,69 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-paper text-ink font-sans antialiased;
+    font-feature-settings: "cv05" 1;
+  }
+
+  /* Times, money, scores and identifiers always line up in columns. */
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+
+  :focus-visible {
+    @apply outline-none ring-2 ring-accent ring-offset-2 ring-offset-paper;
+  }
+}
+
+@layer components {
+  .eyebrow {
+    @apply font-mono text-eyebrow uppercase text-slate-muted;
+  }
+
+  .card {
+    @apply rounded-lg border border-rule bg-white shadow-strip;
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-md px-3.5 py-2 font-display text-sm
+           font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-45;
+  }
+
+  .btn-primary {
+    @apply btn bg-accent text-white hover:bg-[#2340b4];
+  }
+
+  .btn-ghost {
+    @apply btn border border-rule bg-white text-ink hover:bg-strip;
+  }
+
+  .btn-danger {
+    @apply btn border border-signal-red/30 bg-signal-redSoft text-signal-red hover:bg-[#f7ded9];
+  }
+
+  .field {
+    @apply w-full rounded-md border border-rule bg-white px-3 py-2 font-mono text-sm tabular
+           focus:border-accent;
+  }
+
+  .label {
+    @apply eyebrow mb-1.5 block;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}

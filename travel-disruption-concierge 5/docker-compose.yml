@@ -1,0 +1,84 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-tdc}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-tdc}
+      POSTGRES_DB: ${POSTGRES_DB:-tdc}
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-tdc} -d ${POSTGRES_DB:-tdc}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "no", "--save", ""]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+
+  backend:
+    image: tdc-backend-current:aviation-fix
+    build:
+      context: ./backend
+    environment:
+      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-tdc}:${POSTGRES_PASSWORD:-tdc}@db:5432/${POSTGRES_DB:-tdc}
+      REDIS_URL: redis://redis:6379/0
+      FLIGHT_PROVIDER: ${FLIGHT_PROVIDER:-mock}
+      HOTEL_PROVIDER: ${HOTEL_PROVIDER:-mock}
+      NOTIFICATION_PROVIDER: ${NOTIFICATION_PROVIDER:-mock}
+      FLIGHT_STATUS_PROVIDER: ${FLIGHT_STATUS_PROVIDER:-mock}
+      FLIGHT_SEARCH_PROVIDER: ${FLIGHT_SEARCH_PROVIDER:-mock}
+      HOTEL_SEARCH_PROVIDER: ${HOTEL_SEARCH_PROVIDER:-mock}
+      RAPIDAPI_KEY: ${RAPIDAPI_KEY:-}
+      RAPIDAPI_FLIGHT_HOST: ${RAPIDAPI_FLIGHT_HOST:-sky-scrapper.p.rapidapi.com}
+      RAPIDAPI_HOTEL_HOST: ${RAPIDAPI_HOTEL_HOST:-booking-com15.p.rapidapi.com}
+      AVIATIONSTACK_API_KEY: ${AVIATIONSTACK_API_KEY:-}
+      AVIATIONSTACK_BASE_URL: ${AVIATIONSTACK_BASE_URL:-http://api.aviationstack.com/v1}
+      AVIATIONSTACK_MONTHLY_LIMIT: ${AVIATIONSTACK_MONTHLY_LIMIT:-100}
+      AI_PROVIDER: ${AI_PROVIDER:-template}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-claude-sonnet-4-5}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.6-flash}
+      AMADEUS_CLIENT_ID: ${AMADEUS_CLIENT_ID:-}
+      AMADEUS_CLIENT_SECRET: ${AMADEUS_CLIENT_SECRET:-}
+      AMADEUS_BASE_URL: ${AMADEUS_BASE_URL:-https://test.api.amadeus.com}
+      SEED_ON_STARTUP: ${SEED_ON_STARTUP:-true}
+      DEMO_BASE_DATE: ${DEMO_BASE_DATE:-auto}
+      STEP_PAUSE_SECONDS: ${STEP_PAUSE_SECONDS:-0.6}
+      CORS_ORIGINS: ${CORS_ORIGINS:-*}
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8000/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    ports:
+      - "${BACKEND_PORT:-8000}:8000"
+
+  frontend:
+    build:
+      context: ./frontend
+    depends_on:
+      backend:
+        condition: service_started
+    ports:
+      - "${FRONTEND_PORT:-5173}:80"
+
+volumes:
+  db_data:

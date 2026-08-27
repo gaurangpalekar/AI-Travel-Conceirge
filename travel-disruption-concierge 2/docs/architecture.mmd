@@ -1,0 +1,70 @@
+flowchart TB
+    subgraph client["Console — React + TypeScript + Tailwind"]
+        DASH["Dashboard"]
+        TRIP["Trip details"]
+        REC["Live recovery timeline"]
+        POL["Policy settings"]
+        OPS["Metrics and audit"]
+        DEMO["Demo controls"]
+    end
+
+    subgraph api["FastAPI"]
+        EVENTS["/api/events/flight-status"]
+        TRIPS["/api/trips"]
+        RECOVERY["/api/recovery/runs"]
+        POLICY["/api/policy"]
+        OPSAPI["/api/metrics · /api/audit"]
+        STREAM["/api/stream/{trip} — SSE"]
+        DEMOAPI["/api/demo"]
+    end
+
+    subgraph core["Deterministic engine — app/core"]
+        DETECT["detection<br/>cancellation · delay > 120m · missed connection"]
+        TIMING["timing<br/>available ≥ MCT + transfer + buffer"]
+        POLICYENGINE["policy<br/>11 rejection codes"]
+        SCORING["scoring<br/>cost · arrival · stops · airline · risk"]
+        STATE["state machine"]
+        IDEM["idempotency"]
+        ORCH["orchestrator saga"]
+    end
+
+    subgraph providers["Providers — swappable behind Protocols"]
+        FLIGHT["Flights<br/>mock catalogue · Amadeus"]
+        HOTEL["Hotels<br/>mock ledger"]
+        NOTIFY["Notifications<br/>outbox · SMTP · Twilio"]
+    end
+
+    subgraph ai["Explanations only"]
+        WRITER["writer<br/>template · Claude"]
+    end
+
+    subgraph data["Storage"]
+        PG[("PostgreSQL<br/>trips · flights · runs · steps<br/>offers · bookings · audit")]
+        REDIS[("Redis<br/>pub/sub + replay")]
+    end
+
+    DASH & TRIP & REC & POL & OPS & DEMO --> api
+    REC -.subscribes.-> STREAM
+
+    EVENTS --> DETECT
+    DETECT --> TIMING
+    DETECT --> IDEM
+    DETECT --> ORCH
+
+    ORCH --> POLICYENGINE --> SCORING
+    ORCH --> STATE
+    ORCH --> IDEM
+    ORCH --> FLIGHT
+    ORCH --> HOTEL
+    ORCH --> NOTIFY
+    ORCH --> WRITER
+
+    ORCH --> PG
+    ORCH --> REDIS
+    REDIS --> STREAM
+    TRIPS & RECOVERY & POLICY & OPSAPI & DEMOAPI --> PG
+
+    classDef engine fill:#E5E9FB,stroke:#2B4ACB,color:#0E1726;
+    classDef store fill:#F4F6F9,stroke:#55637A,color:#0E1726;
+    class DETECT,TIMING,POLICYENGINE,SCORING,STATE,IDEM,ORCH engine;
+    class PG,REDIS store;
